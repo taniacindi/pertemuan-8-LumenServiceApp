@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class PostsController extends Controller
 {
     public function index(Request $request)
     {
-        $posts = Post::OrderBy("id", "DESC")->paginate(2)->toArray();
+        $posts = Post::where(['user_id' => Auth::user()->id])->orderBy("id", "DESC")->paginate(2)->toArray();
         $response = [
             "total_count" => $posts["total"],
             "limit" => $posts["per_page"],
