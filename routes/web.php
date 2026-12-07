@@ -1,4 +1,3 @@
-
 <?php
 
 /** @var \Laravel\Lumen\Routing\Router $router */
@@ -27,8 +26,6 @@ $router->get('/hello-lumen/{name}', function ($name) {
 $router->get('/scores', ['middleware' => 'login', function () {
     return "<h1>Selamat</h1><p>Nilai anda 100</p>";
 }]);
-
-$router->get('users', 'UsersController@index');
 
 $users = [
     [
@@ -96,24 +93,38 @@ $router->post('/matakuliahs', 'MatakuliahController@store');
 $router->get('/krs', 'KrsController@index');
 $router->post('/krs', 'KrsController@store');
 
-// Authenticated Post Routing
+// Authentication
+$router->group(['prefix' => 'auth'], function () use ($router) {
+    $router->post('/register', 'AuthController@register');
+    $router->post('/login', 'AuthController@login');
+});
+
+// Public routing (tanpa login)
+$router->get('/public/posts', 'PublicController\PostsController@index');
+$router->get('/public/post/{id}', 'PublicController\PostsController@show');
+$router->get('/public/post/{postId}/comments', 'CommentsController@index');
+$router->post('/public/posts', 'Public\PostsController@create'); // dari modul lama, hapus jika tidak dipakai
+
+// Authenticated routing (wajib token JWT)
 $router->group(['middleware' => ['auth']], function ($router) {
+    // Posts
     $router->get('/posts', 'PostsController@index');
     $router->post('/posts', 'PostsController@store');
     $router->get('/post/{id}', 'PostsController@show');
     $router->put('/post/{id}', 'PostsController@update');
     $router->delete('/post/{id}', 'PostsController@destroy');
 
-    // Authenticated Prodi Routing
+    // Comments (tantangan)
+    $router->post('/post/{postId}/comments', 'CommentsController@store');
+
+    // Profile (tantangan)
+    $router->get('/profile', 'ProfilesController@show');
+    $router->post('/profile', 'ProfilesController@store');
+
+    // Prodi
     $router->get('/prodis', 'ProdiController@index');
     $router->post('/prodis', 'ProdiController@store');
     $router->get('/prodis/{id}', 'ProdiController@show');
     $router->put('/prodis/{id}', 'ProdiController@update');
     $router->delete('/prodis/{id}', 'ProdiController@destroy');
-});
-
-// Authentication
-$router->group(['prefix' => 'auth'], function () use ($router) {
-    $router->post('/register', 'AuthController@register');
-    $router->post('/login', 'AuthController@login');
 });

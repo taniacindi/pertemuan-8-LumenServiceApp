@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Post extends Model
 {
+    public function user()
+    {
+        return $this->belongsTo('App\Models\User');
+    }
     protected $table = 'posts';
 
     protected $fillable = [
@@ -19,4 +23,9 @@ class Post extends Model
     ];
 
     public $timestamps = true;
+
+    public function comments()
+    {
+        return $this->hasMany('App\Models\Comment');
+    }
 }

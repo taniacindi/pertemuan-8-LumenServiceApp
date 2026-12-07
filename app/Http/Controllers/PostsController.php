@@ -5,12 +5,29 @@ namespace App\Http\Controllers;
 use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class PostsController extends Controller
 {
     public function index(Request $request)
     {
-        $posts = Post::where(['user_id' => Auth::user()->id])->orderBy("id", "DESC")->paginate(2)->toArray();
+        if (Gate::forUser(Auth::user())->denies('read-post')) {
+            return response()->json([
+                "success" => false,
+                "status" => 403,
+                "message" => "You are unauthorized"
+            ], 403);
+        }
+
+        if (Auth::user()->role == 'admin') {
+            $posts = Post::orderBy("id", "DESC")->paginate(2)->toArray();
+        } else {
+            $posts = Post::where('user_id', Auth::user()->id)
+                ->orderBy("id", "DESC")
+                ->paginate(2)
+                ->toArray();
+        }
+
         $response = [
             "total_count" => $posts["total"],
             "limit" => $posts["per_page"],
@@ -23,9 +40,19 @@ class PostsController extends Controller
 
         return response()->json($response, 200);
     }
+
     public function store(Request $request)
     {
+        if (Gate::forUser(Auth::user())->denies('create-post')) {
+            return response()->json([
+                'success' => false,
+                'status' => 403,
+                'message' => 'You are unauthorized'
+            ], 403);
+        }
+
         $input = $request->all();
+
         $validationRules = [
             'title' => 'required|min:5',
             'content' => 'required|min:10',
@@ -40,8 +67,10 @@ class PostsController extends Controller
         }
 
         $post = Post::create($input);
+
         return response()->json($post, 200);
     }
+
     public function show(Request $request, $id)
     {
         $acceptHeader = $request->header('Accept');
@@ -54,6 +83,14 @@ class PostsController extends Controller
 
         if (!$post) {
             abort(404);
+        }
+
+        if (Gate::forUser(Auth::user())->denies('read-detail-post', $post)) {
+            return response()->json([
+                'success' => false,
+                'status' => 403,
+                'message' => 'You are unauthorized'
+            ], 403);
         }
 
         if ($acceptHeader === 'application/json') {
@@ -72,22 +109,30 @@ class PostsController extends Controller
                 ->header('Content-Type', 'application/xml');
         }
     }
+
     public function update(Request $request, $id)
     {
         $input = $request->all();
 
         $post = Post::find($id);
 
-        if(!$post) {
+        if (!$post) {
             abort(404);
         }
 
-        // validation
+        // authorization
+        if (Gate::denies('update-post', $post)) {
+            return response()->json([
+                'success' => false,
+                'status' => 403,
+                'message' => 'You are unauthorized'
+            ], 403);
+        }
+
         $validationRules = [
             'title' => 'required|min:5',
             'content' => 'required|min:10',
             'status' => 'required|in:draft,published',
-            'user_id' => 'required|exists:users,id'
         ];
 
         $validator = \Validator::make($input, $validationRules);
@@ -95,14 +140,14 @@ class PostsController extends Controller
         if ($validator->fails()) {
             return response()->json($validator->errors(), 400);
         }
-        // validation end
 
         $post->fill($input);
         $post->save();
 
         return response()->json($post, 200);
-    }   
-        public function destroy(Request $request, $id)
+    }
+
+    public function destroy(Request $request, $id)
     {
         $acceptHeader = $request->header('Accept');
 
@@ -114,6 +159,13 @@ class PostsController extends Controller
 
         if (!$post) {
             abort(404);
+        }
+        if (Gate::forUser(Auth::user())->denies('delete-post', $post)) {
+            return response()->json([
+                'success' => false,
+                'status' => 403,
+                'message' => 'You are unauthorized'
+            ], 403);
         }
 
         $post->delete();
@@ -140,4 +192,3 @@ class PostsController extends Controller
         }
     }
 }
-
