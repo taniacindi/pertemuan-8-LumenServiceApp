@@ -6,7 +6,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class Profile extends Model
 {
-    protected $fillable = ['user_id', 'phone', 'address', 'bio'];
+    protected $fillable = [
+        'user_id',
+        'first_name',
+        'last_name',
+        'summary',
+        'image',
+        'phone',
+        'address',
+        'bio'
+    ];
+
+    public $timestamps = true;
 
     public function user()
     {

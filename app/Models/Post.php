@@ -6,10 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class Post extends Model
 {
-    public function user()
-    {
-        return $this->belongsTo('App\Models\User');
-    }
     protected $table = 'posts';
 
     protected $fillable = [
@@ -19,10 +15,16 @@ class Post extends Model
         'user_id',
         'category',
         'author',
-        'published_at'
+        'published_at',
+        'image'
     ];
 
     public $timestamps = true;
+
+    public function user()
+    {
+        return $this->belongsTo('App\Models\User');
+    }
 
     public function comments()
     {

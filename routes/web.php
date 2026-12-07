@@ -15,7 +15,7 @@ $router->get('/', function () {
     ]);
 });
 
-$router->get('/hello-lumen', function () use ($router) {
+$router->get('/hello-lumen', function () {
     return '<h1>Lumen</h1><p>Hi good developer, thank for using Lumen</p>';
 });
 
@@ -94,32 +94,38 @@ $router->get('/krs', 'KrsController@index');
 $router->post('/krs', 'KrsController@store');
 
 // Authentication
-$router->group(['prefix' => 'auth'], function () use ($router) {
+$router->group(['prefix' => 'auth'], function ($router) {
     $router->post('/register', 'AuthController@register');
     $router->post('/login', 'AuthController@login');
 });
 
-// Public routing (tanpa login)
+// Public routing
 $router->get('/public/posts', 'PublicController\PostsController@index');
 $router->get('/public/post/{id}', 'PublicController\PostsController@show');
 $router->get('/public/post/{postId}/comments', 'CommentsController@index');
-$router->post('/public/posts', 'Public\PostsController@create'); // dari modul lama, hapus jika tidak dipakai
+$router->post('/public/posts', 'Public\PostsController@create');
 
-// Authenticated routing (wajib token JWT)
+// Authenticated routing
 $router->group(['middleware' => ['auth']], function ($router) {
+
     // Posts
     $router->get('/posts', 'PostsController@index');
     $router->post('/posts', 'PostsController@store');
+    $router->get('/post/image', 'PostsController@image');
     $router->get('/post/{id}', 'PostsController@show');
     $router->put('/post/{id}', 'PostsController@update');
     $router->delete('/post/{id}', 'PostsController@destroy');
 
-    // Comments (tantangan)
+    // Comments
     $router->post('/post/{postId}/comments', 'CommentsController@store');
 
-    // Profile (tantangan)
+    // Profile
     $router->get('/profile', 'ProfilesController@show');
     $router->post('/profile', 'ProfilesController@store');
+    $router->get('/profile/image/{imageName}', 'ProfilesController@image');
+
+    // Upload Media
+    $router->post('/profiles', 'ProfilesController@store');
 
     // Prodi
     $router->get('/prodis', 'ProdiController@index');

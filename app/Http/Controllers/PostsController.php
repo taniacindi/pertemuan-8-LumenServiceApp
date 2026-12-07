@@ -51,7 +51,7 @@ class PostsController extends Controller
             ], 403);
         }
 
-        $input = $request->all();
+        $input = $request->except('image');
 
         $validationRules = [
             'title' => 'required|min:5',
@@ -60,7 +60,7 @@ class PostsController extends Controller
             'user_id' => 'required|exists:users,id'
         ];
 
-        $validator = \Validator::make($input, $validationRules);
+        $validator = \Validator::make($request->all(), $validationRules);
 
         if ($validator->fails()) {
             return response()->json($validator->errors(), 400);
@@ -68,8 +68,26 @@ class PostsController extends Controller
 
         $post = Post::create($input);
 
+        if ($request->hasFile('image')) {
+            $extension = $request->file('image')->getClientOriginalExtension();
+
+            $imageName = $post->id . '.' . $extension;
+
+            $uploadPath = storage_path('uploads/image_post');
+
+            if (!is_dir($uploadPath)) {
+                mkdir($uploadPath, 0755, true);
+            }
+
+            $request->file('image')->move($uploadPath, $imageName);
+
+            $post->image = $imageName;
+            $post->save();
+        }
+
         return response()->json($post, 200);
     }
+
 
     public function show(Request $request, $id)
     {
@@ -191,4 +209,21 @@ class PostsController extends Controller
                 ->header('Content-Type', 'application/xml');
         }
     }
+
+    public function image(Request $request)
+    {
+        $imageName = basename($request->query('imageName'));
+
+        $imagePath = storage_path('uploads/image_post') . '/' . $imageName;
+
+        if (file_exists($imagePath)) {
+            return response(file_get_contents($imagePath), 200)
+                ->header('Content-Type', 'image/jpeg');
+        }
+
+        return response()->json([
+            'message' => 'Image not found'
+        ], 404);
+    }
+
 }
